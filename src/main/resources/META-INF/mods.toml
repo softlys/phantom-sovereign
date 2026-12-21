@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="phantom_sovereign"
+version="1.0.0"
+displayName="Phantom Sovereign"
+authors="softlys"
+description="A three-stage ritual boss with recovery windows, spectral reinforcements and a final curse."
+[[dependencies.phantom_sovereign]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.20,48)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.phantom_sovereign]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
