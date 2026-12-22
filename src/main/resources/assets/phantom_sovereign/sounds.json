@@ -1,0 +1,8 @@
+{
+  "signal": {
+    "subtitle": "subtitles.phantom_sovereign.signal",
+    "sounds": [
+      "phantom_sovereign:signal"
+    ]
+  }
+}

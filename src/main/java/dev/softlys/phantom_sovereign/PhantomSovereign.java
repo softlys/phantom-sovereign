@@ -30,12 +30,24 @@ import net.minecraftforge.registries.*;
 @PrefixGameTestTemplate(false)
 public final class PhantomSovereign {
     public static final String ID = "phantom_sovereign";
+    private static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS =
+        DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, ID);
+    private static final RegistryObject<net.minecraft.sounds.SoundEvent> SIGNAL =
+        SOUNDS.register("signal", () -> net.minecraft.sounds.SoundEvent.createVariableRangeEvent(
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(ID, "signal")));
+
+    private static void signal(Entity source) {
+        source.level().playSound(null, source.blockPosition(), SIGNAL.get(),
+            net.minecraft.sounds.SoundSource.PLAYERS, .65f, 1f);
+    }
+
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
     static final RegistryObject<Item> WRAITH_SIGIL = ITEMS.register("wraith_sigil", () -> new Item(new Item.Properties()));
     static final RegistryObject<Item> SOULBOUND_CORE = ITEMS.register("soulbound_core", () -> new Item(new Item.Properties().stacksTo(1)));
 
     public PhantomSovereign(FMLJavaModLoadingContext context) {
         ITEMS.register(context.getModEventBus());
+        SOUNDS.register(context.getModEventBus());
         MinecraftForge.EVENT_BUS.register(this);
     }
 
@@ -52,6 +64,7 @@ public final class PhantomSovereign {
         boss.setCustomNameVisible(true);
         boss.setPersistenceRequired();
         boss.removeEffect(MobEffects.INVISIBILITY);
+        signal(boss);
         if(stage==1)return;
         boss.setInvulnerable(true);
         boss.setNoAi(true);
@@ -78,6 +91,7 @@ public final class PhantomSovereign {
         if(!(e.getEntity() instanceof ServerPlayer p))return;
         ServerLevel world=p.serverLevel();
         BlockPos center=e.getPos();
+        if(!p.mayBuild() || !world.mayInteract(p,center) || world.getDifficulty()==Difficulty.PEACEFUL)return;
         if(world.dimension()!=net.minecraft.world.level.Level.OVERWORLD || !world.isNight()
             || world.getMoonPhase()!=0 || !rite(world,center)){
             p.displayClientMessage(Component.literal("Requires a full moon and four corner soul lanterns."),true);
@@ -98,7 +112,7 @@ public final class PhantomSovereign {
     public void defeat(LivingDeathEvent e){
         if(!(e.getEntity() instanceof WitherSkeleton boss) || boss.level().isClientSide)return;
         int stage=boss.getPersistentData().getInt(STAGE);
-        if(stage==0)return;
+        if(stage==0 || e.getSource().is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL))return;
         if(stage<3){
             e.setCanceled(true);
             phase(boss,stage+1);
@@ -142,12 +156,19 @@ public final class PhantomSovereign {
                 }
             }
         }
+        if(stage==3 && b.tickCount%300==260){
+            signal(b);
+            b.getPersistentData().putLong(ID+"_mark",w.getGameTime()+40);
+            for(ServerPlayer p:w.getEntitiesOfClass(ServerPlayer.class,b.getBoundingBox().inflate(10)))
+                if(!p.isSpectator() && !p.isCreative() && p.distanceToSqr(b)<=100 && b.hasLineOfSight(p))
+                    p.displayClientMessage(Component.literal("Soul mark in 2s | Raise shield or break sight"),true);
+        }
         if(stage==3 && b.tickCount%100==0){
             var jump=target.position().subtract(b.position()).normalize();
             b.setDeltaMovement(jump.x*.75,.55,jump.z*.75);
             b.hurtMarked=true;
-            if(b.tickCount%300==0)for(ServerPlayer p:w.getEntitiesOfClass(ServerPlayer.class,b.getBoundingBox().inflate(10))){
-                if(!p.isBlocking() && !p.isCreative() && !p.isSpectator())
+            if(b.tickCount%300==0 && b.getPersistentData().getLong(ID+"_mark")==w.getGameTime())for(ServerPlayer p:w.getEntitiesOfClass(ServerPlayer.class,b.getBoundingBox().inflate(10))){
+                if(!p.isBlocking() && !p.isCreative() && !p.isSpectator() && p.distanceToSqr(b)<=100 && b.hasLineOfSight(p))
                     p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,200,2));
             }
         }
@@ -181,6 +202,16 @@ public final class PhantomSovereign {
         BlockPos center=test.absolutePos(new BlockPos(2,1,2));
         test.getLevel().setBlockAndUpdate(center,Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
         test.assertTrue(!rite(test.getLevel(),center),"Missing lanterns accepted");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void adminRemoval(GameTestHelper test) {
+        WitherSkeleton b=test.spawn(EntityType.WITHER_SKELETON,2,1,2);
+        phase(b,1);
+        var event=new LivingDeathEvent(b,b.damageSources().genericKill());
+        MinecraftForge.EVENT_BUS.post(event);
+        test.assertTrue(!event.isCanceled(),"Administrative removal restarted the fight");
         test.succeed();
     }
 }

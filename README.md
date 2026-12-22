@@ -2,11 +2,19 @@
 
 A three-stage ritual boss with recovery windows, spectral reinforcements and a final curse.
 
-[Download the Forge JAR](https://github.com/softlys/phantom-sovereign/releases/download/v1.0.0/phantom_sovereign-1.0.0.jar) · [Java source and tests](src/main/java/dev/softlys/phantom_sovereign/PhantomSovereign.java)
+[Download the Forge JAR](https://github.com/softlys/phantom-sovereign/releases/download/v1.1.0/phantom_sovereign-1.1.0.jar) · [Java source and tests](src/main/java/dev/softlys/phantom_sovereign/PhantomSovereign.java)
+
+![Phantom Sovereign art](art/items.gif)
+
+[Technical audit](docs/AUDIT.md) · [Design case](docs/CASE_STUDY.md) · [Test record](QA_REPORT.md) · [Release notes](CHANGELOG.md)
+
+## What's new in 1.1
+
+During the last phase a chime and message warn of the soul mark two seconds before impact. Raise a shield, move outside ten blocks or break sight. The curse resolves only after its warning was scheduled.
 
 ## Play
 
-Use **Minecraft Java 1.20.1**, **Forge 47.4.20** and Java 17. Copy the JAR into the mods directory of your Forge profile. For multiplayer install the same version on the server and clients. Try it in a new test world first.
+Use **Minecraft Java 1.20.1**, **Forge 47.4.20** and Java 17. Copy the JAR into the mods directory of your Forge profile. For multiplayer install the same version on the server and clients. Try it in a new test world first. This mod runs independently and requires no other gameplay mods. Replace any previous version before launching.
 
 Use a Wraith Sigil on top of a chiseled stone brick at night during an Overworld full moon. Put four standing soul lanterns three blocks away along each diagonal, at offsets (±3, +1, ±3) relative to the center brick. Support them with solid blocks. Leave at least three empty blocks above the center. Use non-Peaceful difficulty. Test with `/time set 18000`.
 
@@ -33,4 +41,8 @@ gradle build
 gradle runGameTestServer
 ```
 
-The first build downloads Forge and the official mappings. The reobfuscated mod is in `build/libs/phantom_sovereign-1.0.0.jar`. The GameTest server uses the included 5 × 5 fixture. Test cases include `phaseTransitions`, `rejectIncompleteRitual`. They exercise selected rules, not a complete multiplayer playthrough.
+The first build downloads Forge and the official mappings. The reobfuscated mod is in `build/libs/phantom_sovereign-1.1.0.jar`. The GameTest server uses the included 5 × 5 fixture. See the QA report for coverage and outstanding playtests.
+
+## Art and sound
+
+The preview above uses the shipped pixel artwork. The editable palette, layer coordinates and three-note score are in [art/source](art/source). The mod loads its finished resources from [src/main/resources](src/main/resources). See the [contribution guide](CONTRIBUTING.md) to regenerate them.
